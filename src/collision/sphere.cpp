@@ -9,7 +9,13 @@ using namespace CGL;
 
 void Sphere::collide(PointMass &pm) {
   // TODO (Part 3): Handle collisions with spheres.
-
+    Vector3D dir = pm.position - origin;
+    if (dir.norm() <= radius) {
+        dir.normalize();
+        Vector3D tangent_point = origin + dir * radius;
+        Vector3D correction = tangent_point - pm.last_position;
+        pm.position = pm.last_position + correction * (1 - friction);
+    }
 }
 
 void Sphere::render(GLShader &shader) {

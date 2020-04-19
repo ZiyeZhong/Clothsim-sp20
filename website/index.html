@@ -4,7 +4,7 @@
 <style>
   body {
     padding: 100px;
-    width: 1000px;
+    width: 1250px;
     margin: auto;
     text-align: left;
     font-weight: 300;
@@ -25,17 +25,384 @@
 
 <h1 align="middle">CS 184: Computer Graphics and Imaging, Spring 2017</h1>
 <h1 align="middle">Project 4: Cloth Simulator</h1>
-<h2 align="middle">YOUR NAME, CS184-??</h2>
+<h2 align="middle">Ziye Zhong, CS184</h2>
 
 <br><br>
 
 <div>
 
 <h2 align="middle">Overview</h2>
-<p>Give a high-level overview of what you implemented in this project. Think about what you've built as a whole. Share your thoughts on what interesting things you've learned from completing the project.</p>
+<p>In this project, I implemented a real-time simulation of cloth, by using mass and spring system. It can handle the case of collisions with other objects and itself, and can be rendered with several types of shaders. </p>
+<p>I first built a grid of masses and spring through implement the function Cloth::buildGrid. The springs include structural, shearing, and bending constraints. Next, I implemented simulation, by first computing the total force on each point mass and then computing the new position of the point mass after the force is applied. After that, I dealt with the collision with other objects, including a sphere and a plane. This is done by comparing the the last and current position of a point mass, to see if it is inside a sphere or cross over a plane. If it is, the point mass will be applied with a correction vector so it will be replaced back to the object’s surface. I also dealt with self-collisions, through building a hash table to spatially group these point masses, then lopping through the point masses in the bucket, and adding a correction vector if two point masses are too close. Finally, I implemented different types of shaders using GLSL, including diffuse shading, Blind-Phong Shading, Texture mapping, bump mapping, displacement mapping, and environment-mapped reflections. </p>
+
+<br>
 
 <h2 align="middle">Part I: Masses and springs</h2>
+<ul>
+    <li><p>Below are the screenshots of  scene/pinned2.json with different constraints: (1) with only structural and bending constraints, (2) with only shearing constraints, and (3) with all constraints.</p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p1/01.png" width="800px" />
+                    <figcaption align="middle">only structural and bending constraints</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <br>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p1/02.png" width="800px" />
+                    <figcaption align="middle">only shearing constraints</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <br>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p1/03.png" width="800px" />
+                    <figcaption align="middle">with all constraints</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <li><p>The cloth’s wireframe with structural and bending constraints has only orthogonal lines. The wireframe with shearing constraints has only diagonal lines. The wireframe with all of these constraints has a.combination of orthogonal and diagonal lines. </p></li>
+</ul>
+<br>
 
+<h2 align="middle">Part II: Simulation via numerical integration</h2>
+<ul>
+    <li><p>I tested ks with a wide range of values, from 500 to 50000 N/m. When ks is a very small value, which means the spring is less stiff, the cloth is very flexible and has many small wrinkles on it. It is also more bouncy from start to rest. On the other hand, when ks is large, the spring is more stiff and the cloth is less flexible. There is less wrinkle on the cloth, and the cloth seems stiffer. </p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p2/d15ks500.png" width="390px" />
+                    <figcaption align="middle">density = 15, ks = 500</figcaption>
+                </td>
+                <td>
+                    <img src="p2/d15ks5000.png" width="390px" />
+                    <figcaption align="middle">density = 15, ks = 5000</figcaption>
+                </td>
+                <td>
+                    <img src="p2/d15ks50000.png" width="390px" />
+                    <figcaption align="middle">density = 15, ks = 50000</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <li><p>Density is tested with the values from 1 to 50 g/cm^2. When density is set to a small value, the cloth appears very light. Less wrinkles happen on the cloth due to its light weight. When density is set to a higher value, the cloth appears to have a force pulling it downward, which creates much more wrinkles on the cloth. </p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p2/d1ks5000.png" width="390px" />
+                    <figcaption align="middle">density = 1, ks = 5000</figcaption>
+                </td>
+                <td>
+                    <img src="p2/d15ks5000.png" width="390px" />
+                    <figcaption align="middle">density = 15, ks = 5000</figcaption>
+                </td>
+                <td>
+                    <img src="p2/d50ks5000.png" width="390px" />
+                    <figcaption align="middle">density = 50, ks = 5000</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <li><p>Damping is tested with the value from 0 to 1%. When damping is set to 0, which means these is no energy loss during the process, the cloth keeps swinging when it starts to fall. When damping is set to 0.15%, the cloth swings back and forth for a few times and then comes to a stop. When damping is set to 1%, the cloth falls very slowly and it takes about 30 seconds to come to a stop. However, there is no obvious difference between the final outcomes when damping is 0.15% and 1%. The below images show the swinging state of the cloth when damping = 0.</p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p2/damping0.png" width="390px" />
+                    <figcaption align="middle">damping = 0</figcaption>
+                </td>
+                <td>
+                    <img src="p2/damping0_2.png" width="390px" />
+                    <figcaption align="middle">damping = 0</figcaption>
+                </td>
+                <td>
+                    <img src="p2/damping0_3.png" width="390px" />
+                    <figcaption align="middle">damping = 0</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <li><p>The below image is the cloth from scene/pinned4.json in its final resting state. </p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p2/pinned4.png" width="800px" />
+                    <figcaption align="middle">scene/pinned4.json</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+</ul>
+<br>
 
+<h2 align="middle">Part III: Handling collisions with other objects</h2>
+<ul>
+    <li><p>Below are the images of a cloth resting on a sphere, with ks equals to 500, 5000, and 50000. When ks = 500, because the spring is less stiff, the cloth appears very soft and silky, covering the sphere tightly. When ks = 5000, the cloth appears stiffer and there are more gaps between the cloth and the sphere. When ks = 50000, the cloth appears even stiffer, like a plastic covering the sphere. </p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p3/ks500.png" width="390px" />
+                    <figcaption align="middle">ks = 500</figcaption>
+                </td>
+                <td>
+                    <img src="p3/ks5000.png" width="390px" />
+                    <figcaption align="middle">ks = 5000</figcaption>
+                </td>
+                <td>
+                    <img src="p3/ks50000.png" width="390px" />
+                    <figcaption align="middle">ks = 50000</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <li><p>Below is an images of a shaded cloth resting on the plane. </p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p3/0.png" width="800px" />
+                    <figcaption align="middle"></figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+</ul>
+<br>
+
+<h2 align="middle">Part IV: Handling self-collisions</h2>
+<ul>
+    <li><p>Below is a set of images that shows the process of a cloth falls and folds on itself, with density = 15, ks = 5000.</p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p4/d15ks5000_0.png" width="390px" />
+                    <figcaption align="middle">density = 15, ks = 5000</figcaption>
+                </td>
+                <td>
+                    <img src="p4/d15ks5000_1.png" width="390px" />
+                    <figcaption align="middle">density = 15, ks = 5000</figcaption>
+                </td>
+                <td>
+                    <img src="p4/d15ks5000_2.png" width="390px" />
+                    <figcaption align="middle">density = 15, ks = 5000</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <li><p>Density is tested with the values from 1 to 50 g/cm^2. When density is set to 1, the cloth falls in larger fold and has less winkles. When density is set to 50, the cloth acts like silk and falls with many small wrinkles.</p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p4/d1ks5000_0.png" width="390px" />
+                    <figcaption align="middle">density = 1, ks = 5000</figcaption>
+                </td>
+                <td>
+                    <img src="p4/d1ks5000_1.png" width="390px" />
+                    <figcaption align="middle">density = 1, ks = 5000</figcaption>
+                </td>
+                <td>
+                    <img src="p4/d1ks5000_2.png" width="390px" />
+                    <figcaption align="middle">density = 1, ks = 5000</figcaption>
+                </td>
+            </tr>
+            <tr>
+                 <td>
+                     <img src="p4/d15ks5000_0.png" width="390px" />
+                     <figcaption align="middle">density = 15, ks = 5000</figcaption>
+                 </td>
+                 <td>
+                     <img src="p4/d15ks5000_1.png" width="390px" />
+                     <figcaption align="middle">density = 15, ks = 5000</figcaption>
+                 </td>
+                 <td>
+                     <img src="p4/d15ks5000_2.png" width="390px" />
+                     <figcaption align="middle">density = 15, ks = 5000</figcaption>
+                 </td>
+            </tr>
+            <tr>
+                 <td>
+                     <img src="p4/d50ks5000_0.png" width="390px" />
+                     <figcaption align="middle">density = 50, ks = 5000</figcaption>
+                 </td>
+                 <td>
+                     <img src="p4/d50ks5000_1.png" width="390px" />
+                     <figcaption align="middle">density = 50, ks = 5000</figcaption>
+                 </td>
+                 <td>
+                     <img src="p4/d50ks5000_2.png" width="390px" />
+                     <figcaption align="middle">density = 50, ks = 5000</figcaption>
+                 </td>
+             </tr>
+        </table>
+    </div>
+    <li><p>ks is tested with the values from 500 to 50000 N/m. When ks is set to 500, the cloth appears bouncy and has many small wrinkles on it. When ks is set to 50000, the spring is stiffer, and the cloth comes to rest sooner with less wrinkles.</p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p4/d15ks500_0.png" width="390px" />
+                    <figcaption align="middle">density = 15, ks = 500</figcaption>
+                </td>
+                <td>
+                    <img src="p4/d15ks500_1.png" width="390px" />
+                    <figcaption align="middle">density = 15, ks = 500</figcaption>
+                </td>
+                <td>
+                    <img src="p4/d15ks500_2.png" width="390px" />
+                    <figcaption align="middle">density = 15, ks = 500</figcaption>
+                </td>
+            </tr>
+            <tr>
+                 <td>
+                     <img src="p4/d15ks5000_0.png" width="390px" />
+                     <figcaption align="middle">density = 15, ks = 5000</figcaption>
+                 </td>
+                 <td>
+                     <img src="p4/d15ks5000_1.png" width="390px" />
+                     <figcaption align="middle">density = 15, ks = 5000</figcaption>
+                 </td>
+                 <td>
+                     <img src="p4/d15ks5000_2.png" width="390px" />
+                     <figcaption align="middle">density = 15, ks = 5000</figcaption>
+                 </td>
+            </tr>
+            <tr>
+                 <td>
+                     <img src="p4/d15ks50000_0.png" width="390px" />
+                     <figcaption align="middle">density = 15, ks = 50000</figcaption>
+                 </td>
+                 <td>
+                     <img src="p4/d15ks50000_1.png" width="390px" />
+                     <figcaption align="middle">density = 15, ks = 50000</figcaption>
+                 </td>
+                 <td>
+                     <img src="p4/d15ks50000_2.png" width="390px" />
+                     <figcaption align="middle">density = 15, ks = 50000</figcaption>
+                 </td>
+             </tr>
+        </table>
+    </div>
+</ul>
+<br>
+
+<h2 align="middle">Part V: Shaders</h2>
+<ul>
+    <li><p>A shader program is a program that runs in the graphics pipeline and determines how to render each pixel. It runs on the GPU instead of CPU. It takes in an input, and output a 4D vector that has the information such as color about the pixel. </p></li>
+    <li><p>Vertex shaders are used to control and transform the vertices, while fragment shaders are used to process fragments into colors. </p></li>
+    <li><p>Blinn-Phong shading model is implemented by computing three lighting components (ambient light component, specular reflection component, and diffuse lighting), and then adding them together. Below are the images with only the ambient component, only the diffuse component, only the specular component, and the entire Blinn-Phong model.</p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p5/01.png" width="480px" />
+                    <figcaption align="middle">only the ambient component</figcaption>
+                </td>
+                <td>
+                    <img src="p5/02.png" width="480px" />
+                    <figcaption align="middle">only the diffuse component</figcaption>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <img src="p5/03.png" width="480px" />
+                    <figcaption align="middle">only the specular component</figcaption>
+                </td>
+                <td>
+                    <img src="p5/04.png" width="480px" />
+                    <figcaption align="middle">the entire Blinn-Phong model</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <li><p>The below image is the texture mapping shader with a screenshot from Google Earth as the texture. </p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p5/0.png" width="800px" />
+                    <figcaption align="middle">texture mapping</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <li><p> Below are the images of both bump and displacement mapping on the sphere and cloth. By doing the bump mapping, the sphere still remains round silhouette, and the edge of a cloth still seems straight, although the surface seems coarse. However, by doing the displacement mapping, the geometries of sphere changes a lot. The silhouette of the sphere as well as the edge of the cloth become very rough, which is because the  displacement changes the position of vertices. By changing the sphere mesh’s coarseness from 16 to 256, the bump mapping does not have obvious difference. However, for the displacement mapping, the displacement of vertices is more accurate </p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p5/t4/16/01.png" width="480px" />
+                    <figcaption align="middle">bump (-o 16 -a 16)</figcaption>
+                </td>
+                <td>
+                    <img src="p5/t4/16/02.png" width="480px" />
+                    <figcaption align="middle">bump (-o 16 -a 16)</figcaption>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <img src="p5/t4/16/03.png" width="480px" />
+                    <figcaption align="middle">displacement (-o 16 -a 16)</figcaption>
+                </td>
+                <td>
+                    <img src="p5/t4/16/04.png" width="480px" />
+                    <figcaption align="middle">displacement (-o 16 -a 16)</figcaption>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <img src="p5/t4/256/01.png" width="480px" />
+                    <figcaption align="middle">bump (-o 256 -a 256)</figcaption>
+                </td>
+                <td>
+                    <img src="p5/t4/256/02.png" width="480px" />
+                    <figcaption align="middle">bump (-o 256 -a 256)</figcaption>
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <img src="p5/t4/256/03.png" width="480px" />
+                    <figcaption align="middle">displacement (-o 256 -a 256)</figcaption>
+                </td>
+                <td>
+                    <img src="p5/t4/256/04.png" width="480px" />
+                    <figcaption align="middle">displacement (-o 256 -a 256)</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+    <li><p>Below are the images of the cloth and the sphere using mirror shader. </p></li>
+    <div align="center">
+        <table style="width=100%">
+            <tr>
+                <td>
+                    <img src="p5/05.png" width="480px" />
+                    <figcaption align="middle">sphere using mirror shader</figcaption>
+                </td>
+                <td>
+                    <img src="p5/06.png" width="480px" />
+                    <figcaption align="middle">cloth with mirror shader</figcaption>
+                </td>
+            </tr>
+        </table>
+    </div>
+    
+</ul>
 </body>
 </html>

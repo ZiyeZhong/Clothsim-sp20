@@ -13,7 +13,17 @@ using namespace CGL;
 
 void Plane::collide(PointMass &pm) {
   // TODO (Part 3): Handle collisions with planes.
-
+    Vector3D currentp = pm.position;
+    Vector3D lastp = pm.last_position;
+//    if (sgn(dot(lastp, normal))^sgn(dot(currentp, normal))) {
+    if (dot((currentp - point), normal) * dot((lastp - point), normal) <= 0) {
+        Vector3D dir = currentp - lastp;
+        dir.normalize();
+        double t = ((point.x - lastp.x) * normal.x + (point.y - lastp.y) * normal.y + (point.z - lastp.z) * normal.z) / dot(dir, normal);
+        Vector3D tangentp = lastp + dir * t;
+        Vector3D correction = (tangentp - pm.last_position) * (1 - SURFACE_OFFSET);
+        pm.position = pm.last_position + correction * (1 - friction);
+    }
 }
 
 void Plane::render(GLShader &shader) {

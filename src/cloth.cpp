@@ -32,7 +32,112 @@ Cloth::~Cloth() {
 
 void Cloth::buildGrid() {
   // TODO (Part 1): Build a grid of masses and springs.
-
+    double unitwidth = width / (num_width_points - 1);
+    double unitheight = height / (num_height_points - 1);
+    if (orientation == HORIZONTAL) {
+        for (int h = 0; h < num_height_points; h++) {
+            for (int w = 0; w < num_width_points; w++) {
+                PointMass pm = PointMass(Vector3D(w * unitwidth, 1, h * unitheight), false);
+                vector<int> temp{w, h};
+                for (auto i = pinned.begin(); i != pinned.end(); i++) {
+                    if (*i == temp) {
+                        pm = PointMass(Vector3D(w * unitwidth, 1, h * unitheight), true);
+                    }
+                }
+                point_masses.emplace_back(pm);
+            }
+        }
+    } else {
+        for (int h = 0; h < num_height_points; h++) {
+            for (int w = 0; w < num_width_points; w++) {
+                double z = (2.0 * rand() / RAND_MAX - 1.0) / 1000.;
+                PointMass pm = PointMass(Vector3D(w * unitwidth, h * unitheight, z), false);
+                vector<int> temp{w, h};
+                for (auto i = pinned.begin(); i != pinned.end(); i++) {
+                    if (*i == temp) {
+                        pm = PointMass(Vector3D(w * unitwidth, h * unitheight, z), true);
+                    }
+                }
+                point_masses.emplace_back(pm);
+            }
+        }
+    }
+    
+    for (int h = 0; h < num_height_points; h++) {
+        if (h == 0) {
+            for (int w = 0; w < num_width_points; w++) {
+                if (w != 0) {
+                    Spring s_structural = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * h + w - 1], STRUCTURAL);
+                    springs.emplace_back(s_structural);
+                }
+                if (w > 1) {
+                    Spring s_bending = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * h + w - 2], BENDING);
+                    springs.emplace_back(s_bending);
+                }
+            }
+        } else if (h == 1) {
+            for (int w = 0; w < num_width_points; w++) {
+                if (w == 0) {
+                    Spring s_structural_above = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 1) + w], STRUCTURAL);
+                    springs.emplace_back(s_structural_above);
+                } else {
+                    Spring s_structural_left = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * h + w - 1], STRUCTURAL);
+                    springs.emplace_back(s_structural_left);
+                    Spring s_structural_above = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 1) + w], STRUCTURAL);
+                    springs.emplace_back(s_structural_above);
+                }
+                if (w == 0) {
+                    Spring s_shear_right = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 1) + w + 1], SHEARING);
+                    springs.emplace_back(s_shear_right);
+                } else if (w < num_width_points - 1) {
+                    Spring s_shear_left = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 1) + w - 1], SHEARING);
+                    springs.emplace_back(s_shear_left);
+                    Spring s_shear_right = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 1) + w + 1], SHEARING);
+                    springs.emplace_back(s_shear_right);
+                } else {
+                    Spring s_shear_left = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 1) + w - 1], SHEARING);
+                    springs.emplace_back(s_shear_left);
+                }
+                if (w > 1) {
+                    Spring s_bending = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * h + w - 2], BENDING);
+                    springs.emplace_back(s_bending);
+                }
+            }
+        } else {
+            for (int w = 0; w < num_width_points; w++) {
+                if (w == 0) {
+                    Spring s_structural_above = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 1) + w], STRUCTURAL);
+                    springs.emplace_back(s_structural_above);
+                } else {
+                    Spring s_structural_left = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * h + w - 1], STRUCTURAL);
+                    springs.emplace_back(s_structural_left);
+                    Spring s_structural_above = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 1) + w], STRUCTURAL);
+                    springs.emplace_back(s_structural_above);
+                }
+                if (w == 0) {
+                    Spring s_shear_right = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 1) + w + 1], SHEARING);
+                    springs.emplace_back(s_shear_right);
+                } else if (w < num_width_points - 1) {
+                    Spring s_shear_left = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 1) + w - 1], SHEARING);
+                    springs.emplace_back(s_shear_left);
+                    Spring s_shear_right = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 1) + w + 1], SHEARING);
+                    springs.emplace_back(s_shear_right);
+                } else {
+                    Spring s_shear_left = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 1) + w - 1], SHEARING);
+                    springs.emplace_back(s_shear_left);
+                }
+                if (w <= 1) {
+                    Spring s_bending_above = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 2) + w], BENDING);
+                    springs.emplace_back(s_bending_above);
+                } else {
+                    Spring s_bending_left = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * h + w - 2], BENDING);
+                    springs.emplace_back(s_bending_left);
+                    Spring s_bending_above = Spring(&point_masses[num_height_points * h + w], &point_masses[num_height_points * (h - 2) + w], BENDING);
+                    springs.emplace_back(s_bending_above);
+                }
+            }
+        }
+    }
 }
 
 void Cloth::simulate(double frames_per_sec, double simulation_steps, ClothParameters *cp,
@@ -42,20 +147,82 @@ void Cloth::simulate(double frames_per_sec, double simulation_steps, ClothParame
   double delta_t = 1.0f / frames_per_sec / simulation_steps;
 
   // TODO (Part 2): Compute total force acting on each point mass.
+    Vector3D external_force = Vector3D(0, 0, 0);
+    for (auto a = external_accelerations.begin(); a != external_accelerations.end(); a++) {
+        external_force += *a * mass;
+    }
+    for (auto p = point_masses.begin(); p != point_masses.end(); p++) {
+        p->forces = Vector3D(0, 0, 0);
+        p->forces += external_force;
+    }
+    for (auto s = springs.begin(); s != springs.end(); s++) {
+        if (!cp->enable_bending_constraints && s->spring_type == BENDING) {
+            continue;
+        }
+        if (!cp->enable_shearing_constraints && s->spring_type == SHEARING) {
+            continue;
+        }
+        if (!cp->enable_structural_constraints && s->spring_type == STRUCTURAL) {
+            continue;
+        }
+        double ks = cp->ks;
+        if (s->spring_type == BENDING) {
+            ks = ks * 0.2;
+        }
+        Vector3D papb = s->pm_a->position - s->pm_b->position;
+        double papb_m = papb.norm();
+        double fs_temp = ks * (papb_m - s->rest_length);
+        papb.normalize();
+        Vector3D fs = fs_temp * papb;
+        s->pm_b->forces += fs;
+        s->pm_a->forces -= fs;
+    }
 
 
   // TODO (Part 2): Use Verlet integration to compute new point mass positions
-
+    for (auto p = point_masses.begin(); p != point_masses.end(); p++) {
+        if (!p->pinned) {
+            Vector3D temp = p->position;
+            double d = cp->damping / 100.0;
+            Vector3D at = p->forces / mass;
+            p->position = temp + (1 - d) * (temp - p->last_position) + (at * delta_t * delta_t);
+            p->last_position = temp;
+        }
+    }
 
   // TODO (Part 4): Handle self-collisions.
+    build_spatial_map();
+    for (auto &p: this->point_masses) {
+        self_collide(p, simulation_steps);
+    }
 
 
   // TODO (Part 3): Handle collisions with other primitives.
-
+    for (auto p = point_masses.begin(); p != point_masses.end(); p++) {
+        for (auto c = collision_objects->begin(); c != collision_objects->end(); c++) {
+            (*c)->collide(*p);
+        }
+    }
 
   // TODO (Part 2): Constrain the changes to be such that the spring does not change
   // in length more than 10% per timestep [Provot 1995].
-
+    for (auto s = springs.begin(); s != springs.end(); s++) {
+        Vector3D papb = s->pm_a->position - s->pm_b->position;
+        double papb_m = papb.norm();
+        papb.normalize();
+        if (papb_m > s->rest_length * 1.1) {
+            if (s->pm_a->pinned && !s->pm_b->pinned) {
+                s->pm_b->position = s->pm_a->position - papb * (s->rest_length * 1.1);
+            }
+            if (!s->pm_a->pinned && s->pm_b->pinned) {
+                s->pm_a->position = s->pm_b->position + papb * (s->rest_length * 1.1);
+            }
+            if (!s->pm_a->pinned && !s->pm_b->pinned) {
+                s->pm_b->position = s->pm_b->position + papb * (papb_m - s->rest_length * 1.1) * 0.5;
+                s->pm_a->position = s->pm_a->position - papb * (papb_m - s->rest_length * 1.1) * 0.5;
+            }
+        }
+    }
 }
 
 void Cloth::build_spatial_map() {
@@ -65,18 +232,58 @@ void Cloth::build_spatial_map() {
   map.clear();
 
   // TODO (Part 4): Build a spatial map out of all of the point masses.
+    for (auto &p: this->point_masses) {
+        float hash = hash_position(p.position);
+        if (!map.count(hash)) {
+            map[hash] = new vector<PointMass *>();
+        }
+           map[hash]->emplace_back(&p);
+    }
 
+//    for(auto &pm: this->point_masses)
+//    {
+//        auto hash = hash_position(pm.position);
+//        if(!map[hash])
+//        {
+//            map[hash] = new vector<PointMass *>();
+//        }
+//        map[hash]->push_back(&pm);
+//    }
 }
 
 void Cloth::self_collide(PointMass &pm, double simulation_steps) {
   // TODO (Part 4): Handle self-collision for a given point mass.
-
+    float hash = hash_position(pm.position);
+    if (map.count(hash)) {
+        Vector3D correction = Vector3D(0, 0, 0);
+        int k = 0;
+        for(auto *p: *map[hash]) {
+            if (p != &pm) {
+                double distance = (pm.position - p->position).norm();
+                if (distance < 2 * thickness) {
+                    Vector3D dir = pm.position - p->position;
+                    dir.normalize();
+                    correction += dir * (2 * thickness - distance);
+                    k += 1;
+                }
+            }
+        }
+        if (k > 0 ) {
+            correction = correction / k / simulation_steps;
+            pm.position = pm.position + correction;
+        }
+    }
 }
 
 float Cloth::hash_position(Vector3D pos) {
   // TODO (Part 4): Hash a 3D position into a unique float identifier that represents membership in some 3D box volume.
-
-  return 0.f; 
+    float w = 3 * width / num_width_points;
+    float h = 3 * height / num_height_points;
+    float t = max(w, h);
+    float x = floor(pos.x / w);
+    float y = floor(pos.y / h);
+    float z = floor(pos.z / t);
+  return (x * 31 + y) * 31 + z ;
 }
 
 ///////////////////////////////////////////////////////
